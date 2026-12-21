@@ -1,0 +1,46 @@
+name: Kittygram
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  kittygram:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: pr4
+    steps:
+      - uses: actions/checkout@v4
+      - run: pipx run ruff check backend
+      - run: cp .env.example .env
+      - run: docker compose up -d --build
+      - run: docker compose run --rm backend python manage.py test
+      - run: docker compose run --rm -e CI=true frontend npm test -- --watchAll=false --runInBand
+      - run: curl --retry 10 --retry-all-errors -fsS http://127.0.0.1:9000/kittygram -o /dev/null
+      - name: Publish configured images
+        env:
+          ACCOUNT: ${{ secrets.DOCKER_USERNAME }}
+          TOKEN: ${{ secrets.DOCKER_PASSWORD }}
+        run: |
+          if [ -z "$ACCOUNT" ] || [ -z "$TOKEN" ]; then
+            echo "::notice::Docker Hub not configured"
+            exit 0
+          fi
+          echo "$TOKEN" | docker login -u "$ACCOUNT" --password-stdin
+          for service in backend frontend gateway; do
+            tag="$ACCOUNT/kittygram_$service:latest"
+            docker tag "practices-kitty-$service" "$tag"
+            docker push "$tag"
+          done
+          echo "PUBLISHED=yes" >> "$GITHUB_ENV"
+      - name: Telegram
+        if: env.PUBLISHED == 'yes'
+        env:
+          BOT: ${{ secrets.TELEGRAM_TOKEN }}
+          CHAT: ${{ secrets.TELEGRAM_TO }}
+        run: |
+          if [ -n "$BOT" ] && [ -n "$CHAT" ]; then
+            curl -fsS "https://api.telegram.org/bot$BOT/sendMessage" -d chat_id="$CHAT" --data-urlencode "text=Kittygram • Образы обновлены" -o /dev/null
+          fi
