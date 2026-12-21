@@ -19,9 +19,7 @@ class Project(models.Model):
     name = models.CharField("Название", max_length=200)
     description = models.TextField("Описание", blank=True, default="")
     github_url = models.URLField("GitHub", blank=True, default="")
-    status = models.CharField(
-        max_length=10, choices=STATUS_CHOICES, default=STATUS_OPEN
-    )
+    status = models.CharField(max_length=6, choices=STATUS_CHOICES, default=STATUS_OPEN)
     owner = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,
@@ -41,3 +39,7 @@ class Project(models.Model):
 
     def __str__(self):
         return self.name
+
+    @property
+    def interested_users(self):
+        return self.favorites

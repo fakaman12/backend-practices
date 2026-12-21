@@ -5,10 +5,10 @@ API для публикаций и комментариев. Группы соз
     python3 -m venv .venv
     source .venv/bin/activate
     pip install -r requirements.txt
-    python manage.py migrate
-    python manage.py createsuperuser
+    python yatube_api/manage.py migrate
+    python yatube_api/manage.py createsuperuser
     pytest -q
-    python manage.py runserver 8002
+    python yatube_api/manage.py runserver 8002
 
 Запросы из второго терминала. Замените данные своими и подставьте полученный token вместо KEY.
 
